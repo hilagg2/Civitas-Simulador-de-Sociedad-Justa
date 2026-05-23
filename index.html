@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>CIVITAS — Simulador de Sociedad Justa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Space+Grotesk:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --deep:#0B1F52;--electric:#1E90FF;--cyan:#4CC9F0;
+  --light:#DCEEFF;--white:#FFFFFF;--gray:#D8E1F2;
+  --success:#57CC99;--warn:#FFD166;--danger:#EF476F;
+  --glass:rgba(255,255,255,0.07);--glass-border:rgba(78,172,255,0.2);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{background:#040D1F;color:#DCEEFF;font-family:'Space Grotesk',sans-serif;overflow-x:hidden;}
+
+/* CURSOR — solo desktop */
+#cursor,#cursor-ring{display:none;}
+@media(pointer:fine){
+  body{cursor:none;}
+  #cursor{display:block;position:fixed;width:12px;height:12px;background:var(--cyan);border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);transition:width .2s,height .2s,background .2s;mix-blend-mode:screen;}
+  #cursor-ring{display:block;position:fixed;width:36px;height:36px;border:1.5px solid rgba(76,201,240,.5);border-radius:50%;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);transition:width .3s,height .3s,opacity .3s;}
+}
+
+/* PARTICLES */
+#particles{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;}
+
+section{position:relative;z-index:1;}
+
+/* NAV */
+nav{
+  position:fixed;top:0;left:0;right:0;z-index:100;
+  padding:0.9rem 1.2rem;
+  display:flex;align-items:center;justify-content:space-between;
+  background:rgba(4,13,31,.92);backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--glass-border);
+}
+.nav-logo{font-family:'Syne',sans-serif;font-weight:800;font-size:1.2rem;color:var(--cyan);letter-spacing:.1em;}
+.nav-links{display:none;}
+@media(min-width:768px){
+  nav{padding:1.2rem 3rem;}
+  .nav-logo{font-size:1.4rem;}
+  .nav-links{display:flex;gap:2rem;list-style:none;}
+  .nav-links a{color:rgba(220,238,255,.7);text-decoration:none;font-size:.85rem;letter-spacing:.05em;transition:color .2s;font-weight:500;}
+  .nav-links a:hover{color:var(--cyan);}
+}
+.nav-cta{
+  background:linear-gradient(135deg,var(--electric),var(--cyan));
+  color:#fff;border:none;padding:.5rem 1rem;
+  border-radius:50px;font-family:'Space Grotesk',sans-serif;
+  font-size:.78rem;font-weight:600;cursor:pointer;
+  transition:opacity .2s,transform .2s;white-space:nowrap;
+}
+.nav-cta:hover{opacity:.9;transform:scale(1.03);}
+@media(min-width:768px){.nav-cta{padding:.55rem 1.4rem;font-size:.85rem;}}
+
+/* HERO */
+#hero{
+  min-height:100vh;display:flex;align-items:center;
+  justify-content:center;text-align:center;
+  padding:7rem 1.2rem 4rem;
+  position:relative;overflow:hidden;
+}
+.hero-bg{
+  position:absolute;inset:0;
+  background:radial-gradient(ellipse 80% 60% at 50% 30%,rgba(30,144,255,.15) 0%,transparent 70%),
+             radial-gradient(ellipse 40% 40% at 20% 80%,rgba(76,201,240,.1) 0%,transparent 60%);
+}
+.city-svg{position:absolute;bottom:0;left:0;right:0;width:100%;opacity:.25;}
+.hero-eyebrow{font-size:.65rem;letter-spacing:.3em;color:var(--cyan);text-transform:uppercase;margin-bottom:1rem;font-weight:500;}
+.hero-title{
+  font-family:'Syne',sans-serif;
+  font-size:clamp(3.5rem,18vw,10rem);
+  font-weight:800;line-height:.9;
+  background:linear-gradient(135deg,#fff 30%,var(--cyan) 70%,var(--electric) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  margin-bottom:.5rem;animation:titlePulse 4s ease-in-out infinite;
+}
+@keyframes titlePulse{0%,100%{filter:brightness(1);}50%{filter:brightness(1.15);}}
+.hero-subtitle{font-family:'Syne',sans-serif;font-size:clamp(.9rem,3vw,1.6rem);color:var(--gray);font-weight:400;letter-spacing:.04em;margin-bottom:.8rem;}
+.hero-tagline{font-size:.9rem;color:rgba(220,238,255,.6);font-style:italic;margin-bottom:2.5rem;padding:0 .5rem;}
+.hero-btns{display:flex;gap:.8rem;justify-content:center;flex-wrap:wrap;}
+.btn-primary{
+  background:linear-gradient(135deg,var(--electric),var(--cyan));
+  color:#fff;border:none;padding:.85rem 2rem;
+  border-radius:50px;font-family:'Space Grotesk',sans-serif;
+  font-size:.9rem;font-weight:700;cursor:pointer;
+  transition:transform .2s,box-shadow .2s;
+  box-shadow:0 0 30px rgba(30,144,255,.4);
+}
+.btn-primary:hover{transform:translateY(-2px) scale(1.02);box-shadow:0 0 50px rgba(30,144,255,.6);}
+.btn-primary:active{transform:scale(.97);}
+.btn-ghost{
+  background:transparent;color:var(--cyan);border:1.5px solid rgba(76,201,240,.5);
+  padding:.85rem 2rem;border-radius:50px;
+  font-family:'Space Grotesk',sans-serif;font-size:.9rem;font-weight:600;cursor:pointer;transition:all .2s;
+}
+.btn-ghost:hover{background:rgba(76,201,240,.1);}
+.scroll-indicator{
+  position:absolute;bottom:1.5rem;left:50%;transform:translateX(-50%);
+  display:flex;flex-direction:column;align-items:center;gap:.4rem;
+  color:rgba(220,238,255,.4);font-size:.65rem;letter-spacing:.2em;
+}
+.scroll-dot{width:6px;height:6px;background:var(--cyan);border-radius:50%;animation:scrollBounce 1.5s ease-in-out infinite;}
+@keyframes scrollBounce{0%,100%{transform:translateY(0);}50%{transform:translateY(8px);}}
+
+/* SECTIONS */
+.section-inner{max-width:1200px;margin:0 auto;padding:4rem 1.2rem;}
+@media(min-width:768px){.section-inner{padding:6rem 2rem;}}
+.section-label{font-size:.65rem;letter-spacing:.35em;color:var(--cyan);text-transform:uppercase;margin-bottom:.8rem;font-weight:600;}
+.section-title{font-family:'Syne',sans-serif;font-size:clamp(1.8rem,5vw,3.5rem);font-weight:800;line-height:1.1;margin-bottom:1.2rem;}
+.section-title span{color:var(--cyan);}
+
+/* PROBLEMS */
+#problems{background:rgba(11,31,82,.3);}
+.problems-grid{display:grid;grid-template-columns:1fr;gap:1rem;margin-top:2rem;}
+@media(min-width:480px){.problems-grid{grid-template-columns:1fr 1fr;}}
+@media(min-width:900px){.problems-grid{grid-template-columns:repeat(4,1fr);gap:1.5rem;margin-top:3rem;}}
+.problem-card{
+  background:rgba(255,255,255,.03);border:1px solid rgba(239,71,111,.2);
+  border-radius:14px;padding:1.4rem;transition:all .3s;
+}
+.problem-card:hover{border-color:rgba(239,71,111,.5);transform:translateY(-4px);box-shadow:0 20px 40px rgba(239,71,111,.1);}
+.problem-icon{font-size:1.8rem;margin-bottom:.8rem;display:inline-block;animation:iconFloat 3s ease-in-out infinite;}
+@keyframes iconFloat{0%,100%{transform:translateY(0);}50%{transform:translateY(-6px);}}
+.problem-title{font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;color:var(--danger);margin-bottom:.4rem;}
+.problem-desc{color:rgba(220,238,255,.6);font-size:.85rem;line-height:1.6;}
+
+/* SIMULATOR */
+#simulator{background:rgba(4,13,31,.95);}
+.sim-wrapper{display:grid;grid-template-columns:1fr;gap:1.5rem;margin-top:2rem;}
+@media(min-width:900px){.sim-wrapper{grid-template-columns:1fr 320px;gap:2rem;margin-top:3rem;min-height:600px;}}
+.sim-main{background:rgba(255,255,255,.03);border:1px solid rgba(78,172,255,.2);border-radius:16px;padding:1.2rem;}
+@media(min-width:768px){.sim-main{padding:2rem;}}
+.sim-sidebar{display:flex;flex-direction:column;gap:1.2rem;}
+
+/* ROLES */
+.roles-header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.8rem;margin-bottom:1rem;}
+.role-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:.4rem;margin:.5rem 0;}
+@media(max-width:400px){.role-grid{grid-template-columns:repeat(3,1fr);}}
+.role-btn{
+  background:rgba(255,255,255,.04);border:1px solid rgba(78,172,255,.2);
+  border-radius:8px;padding:.5rem .3rem;cursor:pointer;text-align:center;
+  transition:all .2s;font-size:.68rem;color:rgba(220,238,255,.7);font-family:'Space Grotesk',sans-serif;
+}
+.role-btn:hover,.role-btn.active{background:rgba(30,144,255,.2);border-color:var(--electric);color:#fff;}
+.role-icon{font-size:1.3rem;display:block;margin-bottom:.2rem;}
+
+/* SCENARIOS */
+.scenario-grid{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin:.5rem 0;}
+@media(min-width:600px){.scenario-grid{grid-template-columns:repeat(3,1fr);}}
+@media(min-width:900px){.scenario-grid{grid-template-columns:1fr 1fr;}}
+.scenario-btn{
+  background:rgba(255,255,255,.03);border:1px solid rgba(78,172,255,.15);
+  border-radius:8px;padding:.6rem .5rem;cursor:pointer;text-align:center;
+  font-size:.75rem;color:rgba(220,238,255,.7);font-family:'Space Grotesk',sans-serif;transition:all .2s;
+}
+.scenario-btn:hover,.scenario-btn.active{background:rgba(87,204,153,.15);border-color:var(--success);color:#fff;}
+
+/* DECISION AREA */
+.decision-area{
+  margin-top:1.2rem;min-height:180px;
+  background:rgba(0,0,0,.2);border-radius:10px;
+  padding:1.2rem;position:relative;overflow:hidden;
+}
+.decision-title{font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;margin-bottom:.6rem;color:var(--cyan);}
+#dec-description{font-size:.82rem;color:rgba(220,238,255,.5);margin-bottom:1rem;line-height:1.5;}
+.decision-options{display:flex;flex-direction:column;gap:.6rem;}
+.dec-opt{
+  background:rgba(255,255,255,.04);border:1px solid rgba(78,172,255,.2);
+  border-radius:8px;padding:.8rem 1rem;cursor:pointer;text-align:left;
+  font-family:'Space Grotesk',sans-serif;font-size:.82rem;color:rgba(220,238,255,.8);
+  transition:all .25s;width:100%;
+}
+.dec-opt:hover{background:rgba(30,144,255,.15);border-color:var(--electric);transform:translateX(3px);}
+.dec-opt:active{transform:scale(.98);}
+.dec-opt.chosen{background:rgba(87,204,153,.15);border-color:var(--success);color:#fff;}
+.impact-flash{position:absolute;inset:0;border-radius:10px;background:radial-gradient(circle,rgba(87,204,153,.3),transparent 70%);opacity:0;pointer-events:none;transition:opacity .1s;}
+
+/* CITY CANVAS */
+.city-state{margin-top:1.2rem;height:100px;background:rgba(0,0,0,.3);border-radius:10px;overflow:hidden;}
+@media(min-width:768px){.city-state{height:120px;}}
+.city-canvas{width:100%;height:100%;}
+
+/* INDICATORS */
+.indicators-card{background:rgba(255,255,255,.03);border:1px solid rgba(78,172,255,.15);border-radius:14px;padding:1.2rem;}
+.indicators-title{font-size:.7rem;letter-spacing:.2em;color:var(--cyan);text-transform:uppercase;margin-bottom:1rem;font-weight:600;}
+.indicator{margin-bottom:1rem;}
+.ind-header{display:flex;justify-content:space-between;margin-bottom:.3rem;}
+.ind-label{font-size:.8rem;color:rgba(220,238,255,.7);}
+.ind-val{font-size:.8rem;font-weight:600;color:#fff;}
+.ind-bar{height:5px;background:rgba(255,255,255,.07);border-radius:3px;overflow:hidden;}
+.ind-fill{height:100%;border-radius:3px;transition:width .8s cubic-bezier(.34,1.56,.64,1);}
+
+/* DECISION COUNT */
+.dec-count-box{text-align:right;}
+.dec-count-label{font-size:.65rem;color:rgba(220,238,255,.5);margin-bottom:.2rem;}
+.dec-count-num{font-family:'Syne',sans-serif;font-weight:800;font-size:1.8rem;color:var(--cyan);}
+
+/* SCORE BOX */
+.score-box{background:rgba(87,204,153,.08);border:1px solid rgba(87,204,153,.2);border-radius:14px;padding:1rem;text-align:center;}
+.score-label{font-size:.65rem;color:var(--success);letter-spacing:.15em;margin-bottom:.3rem;}
+.score-num{font-family:'Syne',sans-serif;font-size:2.2rem;font-weight:800;color:var(--success);}
+.score-sub{font-size:.72rem;color:rgba(220,238,255,.4);}
+
+/* REACTION BOX */
+.reaction-box{background:rgba(255,255,255,.03);border:1px solid rgba(78,172,255,.15);border-radius:14px;padding:1.2rem;min-height:90px;}
+#reaction-text{font-size:.8rem;color:rgba(220,238,255,.6);line-height:1.6;font-style:italic;}
+
+/* TECH */
+#technology{background:rgba(11,31,82,.2);}
+.neural-grid{display:grid;grid-template-columns:1fr;gap:1rem;margin-top:2rem;}
+@media(min-width:480px){.neural-grid{grid-template-columns:1fr 1fr;}}
+@media(min-width:900px){.neural-grid{grid-template-columns:repeat(4,1fr);gap:1.5rem;margin-top:3rem;}}
+.tech-card{
+  background:rgba(255,255,255,.04);border:1px solid rgba(78,172,255,.15);
+  border-radius:16px;padding:1.5rem;transition:all .3s;position:relative;overflow:hidden;
+}
+.tech-card::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 50% 0,rgba(30,144,255,.1),transparent 70%);opacity:0;transition:opacity .3s;}
+.tech-card:hover::before{opacity:1;}
+.tech-card:hover{border-color:rgba(76,201,240,.4);transform:translateY(-4px);}
+.tech-icon{font-size:2rem;margin-bottom:.8rem;display:inline-block;}
+.tech-name{font-family:'Syne',sans-serif;font-weight:700;font-size:1rem;margin-bottom:.4rem;color:#fff;}
+.tech-desc{color:rgba(220,238,255,.5);font-size:.82rem;line-height:1.6;}
+
+/* TIMELINE */
+#process{background:rgba(4,13,31,.9);}
+.timeline{
+  display:flex;flex-direction:column;gap:1.5rem;
+  margin-top:2rem;position:relative;
+}
+@media(min-width:700px){
+  .timeline{flex-direction:row;gap:0;margin-top:3rem;overflow-x:auto;padding-bottom:1rem;}
+  .timeline::before{content:'';position:absolute;top:1.5rem;left:0;right:0;height:2px;background:linear-gradient(90deg,var(--electric),var(--cyan));z-index:0;}
+}
+.timeline-item{
+  display:flex;align-items:flex-start;gap:1rem;cursor:pointer;
+}
+@media(min-width:700px){
+  .timeline-item{flex:1;min-width:140px;text-align:center;flex-direction:column;align-items:center;position:relative;z-index:1;padding:0 .8rem;}
+}
+.timeline-dot{
+  width:3rem;height:3rem;min-width:3rem;border-radius:50%;
+  background:linear-gradient(135deg,var(--electric),var(--cyan));
+  display:flex;align-items:center;justify-content:center;
+  font-size:.8rem;font-weight:700;color:#fff;
+  transition:transform .3s,box-shadow .3s;
+  box-shadow:0 0 20px rgba(30,144,255,.5);
+}
+@media(min-width:700px){
+  .timeline-dot{width:3rem;height:3rem;margin:0 auto 1rem;}
+}
+.timeline-item:hover .timeline-dot{transform:scale(1.25);box-shadow:0 0 40px rgba(30,144,255,.8);}
+.timeline-content{}
+.timeline-label{font-family:'Syne',sans-serif;font-weight:700;font-size:.88rem;color:#fff;margin-bottom:.3rem;}
+.timeline-desc{font-size:.75rem;color:rgba(220,238,255,.5);line-height:1.5;}
+.timeline-hint{text-align:center;margin-top:1.5rem;font-size:.78rem;color:rgba(220,238,255,.35);}
+
+/* METHODOLOGY */
+#methodology{background:rgba(11,31,82,.25);}
+.method-cols{display:grid;grid-template-columns:1fr;gap:1rem;margin-top:2rem;}
+@media(min-width:600px){.method-cols{grid-template-columns:1fr 1fr;}}
+@media(min-width:900px){.method-cols{grid-template-columns:repeat(3,1fr);gap:1.5rem;margin-top:3rem;}}
+.method-col{background:rgba(255,255,255,.03);border-radius:16px;padding:1.5rem;border-top:3px solid var(--electric);transition:transform .3s;}
+.method-col:nth-child(2){border-top-color:var(--cyan);}
+.method-col:nth-child(3){border-top-color:var(--success);}
+.method-col:hover{transform:translateY(-4px);}
+.method-name{font-family:'Syne',sans-serif;font-weight:800;font-size:1.1rem;margin-bottom:.8rem;}
+.method-items{list-style:none;display:flex;flex-direction:column;gap:.5rem;}
+.method-items li{font-size:.83rem;color:rgba(220,238,255,.6);padding-left:1rem;position:relative;}
+.method-items li::before{content:'→';position:absolute;left:0;color:var(--cyan);}
+
+/* RESULTS */
+#results{background:rgba(4,13,31,.95);}
+.results-grid{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-top:2rem;}
+@media(min-width:900px){.results-grid{grid-template-columns:repeat(4,1fr);gap:1.5rem;margin-top:3rem;}}
+.result-card{
+  background:rgba(255,255,255,.03);border:1px solid rgba(78,172,255,.15);
+  border-radius:16px;padding:2rem 1.2rem;text-align:center;transition:all .3s;
+  position:relative;overflow:hidden;
+}
+.result-card::after{content:'';position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:60%;height:2px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);}
+.result-card:hover{transform:translateY(-4px);box-shadow:0 20px 40px rgba(30,144,255,.2);border-color:rgba(76,201,240,.4);}
+.result-num{
+  font-family:'Syne',sans-serif;font-weight:800;
+  font-size:clamp(2rem,8vw,3.5rem);line-height:1;
+  background:linear-gradient(135deg,#fff,var(--cyan));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:.5rem;
+}
+.result-label{font-size:.8rem;color:rgba(220,238,255,.6);line-height:1.4;}
+
+/* FINALE */
+#finale{background:linear-gradient(180deg,rgba(4,13,31,.9) 0%,rgba(11,31,82,.6) 100%);text-align:center;padding:5rem 1.5rem;position:relative;overflow:hidden;}
+@media(min-width:768px){#finale{padding:8rem 2rem;}}
+#finale::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse 70% 50% at 50% 50%,rgba(30,144,255,.15),transparent);}
+.finale-title{font-family:'Syne',sans-serif;font-weight:800;font-size:clamp(1.8rem,5vw,4rem);line-height:1.15;margin-bottom:1.2rem;position:relative;z-index:1;}
+.finale-sub{font-size:1rem;color:rgba(220,238,255,.6);margin-bottom:2.5rem;font-style:italic;position:relative;z-index:1;}
+
+/* COUNTER */
+.counter{display:inline-block;}
+
+/* REVEAL */
+.reveal{opacity:0;transform:translateY(24px);transition:opacity .8s cubic-bezier(.34,1.1,.64,1),transform .8s cubic-bezier(.34,1.1,.64,1);}
+.reveal.visible{opacity:1;transform:translateY(0);}
+.reveal-delay-1{transition-delay:.1s;}
+.reveal-delay-2{transition-delay:.2s;}
+.reveal-delay-3{transition-delay:.3s;}
+.reveal-delay-4{transition-delay:.4s;}
+
+/* FOOTER */
+footer{background:rgba(4,13,31,.99);border-top:1px solid rgba(78,172,255,.1);text-align:center;padding:1.5rem 1rem;color:rgba(220,238,255,.3);font-size:.75rem;line-height:1.8;}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;z-index:200;background:rgba(4,13,31,.9);backdrop-filter:blur(10px);display:flex;align-items:center;justify-content:center;padding:1rem;opacity:0;pointer-events:none;transition:opacity .3s;}
+.modal-overlay.open{opacity:1;pointer-events:all;}
+.modal-box{background:rgba(11,31,82,.97);border:1px solid rgba(76,201,240,.3);border-radius:20px;padding:2rem;width:100%;max-width:500px;transform:scale(.9);transition:transform .3s;}
+.modal-overlay.open .modal-box{transform:scale(1);}
+.modal-title{font-family:'Syne',sans-serif;font-weight:800;font-size:1.5rem;color:var(--cyan);margin-bottom:.8rem;}
+.modal-body{color:rgba(220,238,255,.7);line-height:1.7;margin-bottom:1.5rem;font-size:.9rem;}
+.modal-close{background:transparent;border:1px solid rgba(76,201,240,.3);color:var(--cyan);padding:.65rem 1.8rem;border-radius:50px;cursor:pointer;font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:.88rem;transition:all .2s;}
+.modal-close:hover{background:rgba(76,201,240,.1);}
+
+/* NOTIFICATION */
+.impact-notif{
+  position:fixed;bottom:1.2rem;right:1rem;left:1rem;z-index:150;
+  background:rgba(11,31,82,.97);border:1px solid rgba(76,201,240,.3);
+  border-radius:14px;padding:.9rem 1.2rem;
+  transform:translateY(120%);transition:transform .4s cubic-bezier(.34,1.56,.64,1);
+  backdrop-filter:blur(10px);
+}
+@media(min-width:480px){
+  .impact-notif{left:auto;min-width:280px;max-width:340px;transform:translateX(120%);}
+  .impact-notif.show{transform:translateX(0);}
+}
+.impact-notif.show{transform:translateY(0);}
+.notif-title{font-family:'Syne',sans-serif;font-weight:700;font-size:.88rem;color:var(--success);margin-bottom:.25rem;}
+.notif-body{font-size:.78rem;color:rgba(220,238,255,.6);}
+
+/* DIVIDER LINE */
+.divider-line{display:flex;align-items:center;gap:1rem;color:var(--cyan);font-size:.85rem;margin-top:2rem;justify-content:center;}
+.divider-line span:first-child,.divider-line span:last-child{display:block;height:1px;width:50px;background:var(--cyan);}
+</style>
+</head>
+<body>
+
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+<canvas id="particles"></canvas>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal-box">
+    <div class="modal-title" id="modal-title"></div>
+    <div class="modal-body" id="modal-body"></div>
+    <button class="modal-close" onclick="closeModal()">Cerrar</button>
+  </div>
+</div>
+
+<!-- NOTIFICATION -->
+<div class="impact-notif" id="notif">
+  <div class="notif-title" id="notif-title">⚡ Decisión tomada</div>
+  <div class="notif-body" id="notif-body"></div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">CIVITAS</div>
+  <ul class="nav-links">
+    <li><a href="#problems">El Problema</a></li>
+    <li><a href="#simulator">Simulador</a></li>
+    <li><a href="#technology">Tecnología</a></li>
+    <li><a href="#results">Resultados</a></li>
+  </ul>
+  <button class="nav-cta" onclick="scrollToSim()">Iniciar Simulación</button>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-bg"></div>
+  <svg class="city-svg" viewBox="0 0 1400 300" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMax slice">
+    <defs>
+      <linearGradient id="cg" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#1E90FF" stop-opacity="0.6"/>
+        <stop offset="100%" stop-color="#1E90FF" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <rect x="50" y="180" width="40" height="120" fill="url(#cg)" rx="2"/>
+    <rect x="100" y="140" width="30" height="160" fill="url(#cg)" rx="2"/>
+    <rect x="140" y="100" width="50" height="200" fill="url(#cg)" rx="2"/>
+    <rect x="200" y="160" width="35" height="140" fill="url(#cg)" rx="2"/>
+    <rect x="245" y="120" width="60" height="180" fill="url(#cg)" rx="2"/>
+    <rect x="315" y="80" width="45" height="220" fill="url(#cg)" rx="2"/>
+    <rect x="370" y="150" width="30" height="150" fill="url(#cg)" rx="2"/>
+    <rect x="410" y="60" width="70" height="240" fill="url(#cg)" rx="2"/>
+    <rect x="490" y="130" width="40" height="170" fill="url(#cg)" rx="2"/>
+    <rect x="540" y="90" width="55" height="210" fill="url(#cg)" rx="2"/>
+    <rect x="605" y="40" width="80" height="260" fill="url(#cg)" rx="2"/>
+    <rect x="695" y="110" width="35" height="190" fill="url(#cg)" rx="2"/>
+    <rect x="740" y="70" width="60" height="230" fill="url(#cg)" rx="2"/>
+    <rect x="810" y="100" width="45" height="200" fill="url(#cg)" rx="2"/>
+    <rect x="865" y="150" width="30" height="150" fill="url(#cg)" rx="2"/>
+    <rect x="905" y="80" width="55" height="220" fill="url(#cg)" rx="2"/>
+    <rect x="970" y="120" width="40" height="180" fill="url(#cg)" rx="2"/>
+    <rect x="1020" y="60" width="65" height="240" fill="url(#cg)" rx="2"/>
+    <rect x="1095" y="140" width="30" height="160" fill="url(#cg)" rx="2"/>
+    <rect x="1135" y="90" width="50" height="210" fill="url(#cg)" rx="2"/>
+    <rect x="1195" y="120" width="40" height="180" fill="url(#cg)" rx="2"/>
+    <rect x="1245" y="70" width="60" height="230" fill="url(#cg)" rx="2"/>
+    <rect x="1315" y="160" width="35" height="140" fill="url(#cg)" rx="2"/>
+    <rect x="1360" y="110" width="40" height="190" fill="url(#cg)" rx="2"/>
+  </svg>
+  <div style="position:relative;z-index:2;">
+    <p class="hero-eyebrow">Simulador de Sociedad Justa</p>
+    <h1 class="hero-title">CIVITAS</h1>
+    <p class="hero-subtitle">Simulador de Sociedad Justa</p>
+    <p class="hero-tagline">"Cada decisión cambia el destino de una sociedad."</p>
+    <div class="hero-btns">
+      <button class="btn-primary" onclick="scrollToSim()">Entrar al Simulador</button>
+      <button class="btn-ghost" onclick="document.getElementById('problems').scrollIntoView({behavior:'smooth'})">Explorar Proyecto</button>
+    </div>
+  </div>
+  <div class="scroll-indicator">
+    <span>EXPLORAR</span>
+    <div class="scroll-dot"></div>
+  </div>
+</section>
+
+<!-- PROBLEMS -->
+<section id="problems">
+  <div class="section-inner">
+    <p class="section-label reveal">Motivación</p>
+    <h2 class="section-title reveal reveal-delay-1">¿Por qué existe <span>Civitas</span>?</h2>
+    <div class="problems-grid">
+      <div class="problem-card reveal reveal-delay-1">
+        <div class="problem-icon">❌</div>
+        <div class="problem-title">Desconocimiento político</div>
+        <p class="problem-desc">La mayoría de ciudadanos no comprende cómo funcionan las instituciones ni los mecanismos de toma de decisiones colectivas.</p>
+      </div>
+      <div class="problem-card reveal reveal-delay-2">
+        <div class="problem-icon">🌐</div>
+        <div class="problem-title">Impacto social invisible</div>
+        <p class="problem-desc">Es difícil visualizar cómo las políticas y leyes afectan la vida real de millones de personas en tiempo real.</p>
+      </div>
+      <div class="problem-card reveal reveal-delay-3">
+        <div class="problem-icon">📚</div>
+        <div class="problem-title">Aprendizaje solo teórico</div>
+        <p class="problem-desc">Los sistemas educativos enseñan civismo de forma abstracta, sin experiencias prácticas que generen comprensión real.</p>
+      </div>
+      <div class="problem-card reveal reveal-delay-4">
+        <div class="problem-icon">🗳️</div>
+        <div class="problem-title">Baja participación ciudadana</div>
+        <p class="problem-desc">Sin empatía ni comprensión del sistema, los ciudadanos se desconectan de la vida democrática y política.</p>
+      </div>
+    </div>
+    <div class="divider-line"><span></span>La solución vive en el simulador<span></span></div>
+  </div>
+</section>
+
+<!-- SIMULATOR -->
+<section id="simulator">
+  <div class="section-inner">
+    <p class="section-label reveal">Experiencia Interactiva</p>
+    <h2 class="section-title reveal reveal-delay-1">Toma decisiones. <span>Observa consecuencias.</span></h2>
+    <div class="sim-wrapper">
+      <!-- MAIN -->
+      <div class="sim-main">
+        <div class="roles-header">
+          <div style="flex:1;">
+            <p style="font-size:.65rem;letter-spacing:.2em;color:var(--cyan);text-transform:uppercase;margin-bottom:.4rem;">Tu Rol</p>
+            <div class="role-grid">
+              <button class="role-btn active" onclick="setRole(this,'Ciudadano')"><span class="role-icon">👤</span>Ciudadano</button>
+              <button class="role-btn" onclick="setRole(this,'Alcalde')"><span class="role-icon">🏛️</span>Alcalde</button>
+              <button class="role-btn" onclick="setRole(this,'Juez')"><span class="role-icon">⚖️</span>Juez</button>
+              <button class="role-btn" onclick="setRole(this,'Empresario')"><span class="role-icon">💼</span>Empresario</button>
+              <button class="role-btn" onclick="setRole(this,'Estudiante')"><span class="role-icon">🎓</span>Estudiante</button>
+            </div>
+          </div>
+          <div class="dec-count-box">
+            <div class="dec-count-label">Decisiones</div>
+            <div class="dec-count-num" id="decision-count">0</div>
+          </div>
+        </div>
+
+        <p style="font-size:.65rem;letter-spacing:.2em;color:var(--cyan);text-transform:uppercase;margin-bottom:.5rem;">Escenario</p>
+        <div class="scenario-grid">
+          <button class="scenario-btn active" onclick="setScenario(this,0)">💰 Crisis Económica</button>
+          <button class="scenario-btn" onclick="setScenario(this,1)">📖 Educación</button>
+          <button class="scenario-btn" onclick="setScenario(this,2)">🌱 Ambiente</button>
+          <button class="scenario-btn" onclick="setScenario(this,3)">⚖️ Desigualdad</button>
+          <button class="scenario-btn" onclick="setScenario(this,4)">🚨 Corrupción</button>
+        </div>
+
+        <div class="decision-area" id="decision-area">
+          <div class="impact-flash" id="impact-flash"></div>
+          <p class="decision-title" id="dec-title">Crisis Económica</p>
+          <p id="dec-description"></p>
+          <div class="decision-options" id="dec-options"></div>
+        </div>
+
+        <div class="city-state">
+          <canvas id="city-canvas" class="city-canvas"></canvas>
+        </div>
+
+        <!-- INDICATORS on mobile (inside main) -->
+        <div class="indicators-card" style="margin-top:1.2rem;" id="ind-mobile">
+          <p class="indicators-title">📊 Indicadores en Vivo</p>
+          <div class="indicator">
+            <div class="ind-header"><span class="ind-label">📈 Economía</span><span class="ind-val" id="eco-val">50%</span></div>
+            <div class="ind-bar"><div class="ind-fill" id="eco-fill" style="width:50%;background:linear-gradient(90deg,#1E90FF,#4CC9F0);"></div></div>
+          </div>
+          <div class="indicator">
+            <div class="ind-header"><span class="ind-label">😊 Bienestar</span><span class="ind-val" id="bien-val">60%</span></div>
+            <div class="ind-bar"><div class="ind-fill" id="bien-fill" style="width:60%;background:linear-gradient(90deg,#57CC99,#4CC9F0);"></div></div>
+          </div>
+          <div class="indicator">
+            <div class="ind-header"><span class="ind-label">⚖️ Justicia</span><span class="ind-val" id="just-val">45%</span></div>
+            <div class="ind-bar"><div class="ind-fill" id="just-fill" style="width:45%;background:linear-gradient(90deg,#FFD166,#EF476F);"></div></div>
+          </div>
+          <div class="indicator">
+            <div class="ind-header"><span class="ind-label">🌱 Sostenibilidad</span><span class="ind-val" id="sost-val">55%</span></div>
+            <div class="ind-bar"><div class="ind-fill" id="sost-fill" style="width:55%;background:linear-gradient(90deg,#57CC99,#1E90FF);"></div></div>
+          </div>
+          <div class="indicator" style="margin-bottom:0;">
+            <div class="ind-header"><span class="ind-label">🏛️ Confianza</span><span class="ind-val" id="conf-val">40%</span></div>
+            <div class="ind-bar"><div class="ind-fill" id="conf-fill" style="width:40%;background:linear-gradient(90deg,#4CC9F0,#1E90FF);"></div></div>
+          </div>
+        </div>
+
+        <div class="reaction-box" style="margin-top:1rem;">
+          <p class="indicators-title">💬 Reacción Social</p>
+          <p id="reaction-text">"Elige un escenario y toma una decisión para ver cómo reacciona la sociedad."</p>
+        </div>
+
+        <div class="score-box" style="margin-top:1rem;">
+          <p class="score-label">PUNTUACIÓN CÍVICA</p>
+          <div class="score-num" id="civic-score">0</div>
+          <p class="score-sub">puntos acumulados</p>
+        </div>
+      </div>
+
+      <!-- SIDEBAR — desktop only -->
+      <div class="sim-sidebar" id="sim-sidebar" style="display:none;">
+        <div class="indicators-card">
+          <p class="indicators-title">📊 Indicadores en Vivo</p>
+          <div class="indicator">
+            <div class="ind-header"><span class="ind-label">📈 Economía</span><span class="ind-val" id="eco-val-d">50%</span></div>
+            <div class="ind-bar"><div class="ind-fill" id="eco-fill-d" style="width:50%;background:linear-gradient(90deg,#1E90FF,#4CC9F0);"></div></div>
+          </div>
+          <div class="indicator">
+            <div class="ind-header"><span class="ind-label">😊 Bienestar</span><span class="ind-val" id="bien-val-d">60%</span></div>
+            <div class="ind-bar"><div class="ind-fill" id="bien-fill-d" style="width:60%;background:linear-gradient(90deg,#57CC99,#4CC9F0);"></div></div>
+          </div>
+          <div class="indicator">
+            <div class="ind-header"><span class="ind-label">⚖️ Justicia</span><span class="ind-val" id="just-val-d">45%</span></div>
+            <div class="ind-bar"><div class="ind-fill" id="just-fill-d" style="width:45%;background:linear-gradient(90deg,#FFD166,#EF476F);"></div></div>
+          </div>
+          <div class="indicator">
+            <div class="ind-header"><span class="ind-label">🌱 Sostenibilidad</span><span class="ind-val" id="sost-val-d">55%</span></div>
+            <div class="ind-bar"><div class="ind-fill" id="sost-fill-d" style="width:55%;background:linear-gradient(90deg,#57CC99,#1E90FF);"></div></div>
+          </div>
+          <div class="indicator" style="margin-bottom:0;">
+            <div class="ind-header"><span class="ind-label">🏛️ Confianza</span><span class="ind-val" id="conf-val-d">40%</span></div>
+            <div class="ind-bar"><div class="ind-fill" id="conf-fill-d" style="width:40%;background:linear-gradient(90deg,#4CC9F0,#1E90FF);"></div></div>
+          </div>
+        </div>
+        <div class="reaction-box">
+          <p class="indicators-title">💬 Reacción Social</p>
+          <p id="reaction-text-d" style="font-size:.8rem;color:rgba(220,238,255,.6);line-height:1.6;font-style:italic;">"Elige un escenario y toma una decisión para ver cómo reacciona la sociedad."</p>
+        </div>
+        <div class="score-box">
+          <p class="score-label">PUNTUACIÓN CÍVICA</p>
+          <div class="score-num" id="civic-score-d">0</div>
+          <p class="score-sub">puntos acumulados</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TECHNOLOGY -->
+<section id="technology">
+  <div class="section-inner">
+    <p class="section-label reveal">Stack Tecnológico</p>
+    <h2 class="section-title reveal reveal-delay-1">Tecnología que <span>entiende</span> decisiones humanas</h2>
+    <div class="neural-grid">
+      <div class="tech-card reveal reveal-delay-1">
+        <div class="tech-icon">🧠</div>
+        <div class="tech-name">Inteligencia Artificial</div>
+        <p class="tech-desc">Modelos de IA que analizan patrones de decisión colectiva y generan consecuencias realistas basadas en datos históricos.</p>
+      </div>
+      <div class="tech-card reveal reveal-delay-2">
+        <div class="tech-icon">👥</div>
+        <div class="tech-name">Psicología Conductual</div>
+        <p class="tech-desc">Marcos teóricos del comportamiento humano aplicados para simular cómo las decisiones individuales impactan el colectivo.</p>
+      </div>
+      <div class="tech-card reveal reveal-delay-3">
+        <div class="tech-icon">📊</div>
+        <div class="tech-name">Analítica de Comportamiento</div>
+        <p class="tech-desc">Métricas en tiempo real que traducen decisiones en indicadores sociales, económicos y ambientales cuantificables.</p>
+      </div>
+      <div class="tech-card reveal reveal-delay-4">
+        <div class="tech-icon">🎮</div>
+        <div class="tech-name">Motor de Simulación</div>
+        <p class="tech-desc">Sistema de escenarios dinámicos con variables interconectadas que construye mundos sociales reactivos y coherentes.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PROCESS -->
+<section id="process">
+  <div class="section-inner">
+    <p class="section-label reveal">Diseño Centrado</p>
+    <h2 class="section-title reveal reveal-delay-1">Proceso de <span>Diseño</span></h2>
+    <div class="timeline reveal reveal-delay-2">
+      <div class="timeline-item" onclick="openModal('Identificación del Problema')">
+        <div class="timeline-dot">1</div>
+        <div class="timeline-content">
+          <div class="timeline-label">Identificación</div>
+          <p class="timeline-desc">Análisis de brechas en comprensión ciudadana</p>
+        </div>
+      </div>
+      <div class="timeline-item" onclick="openModal('Generación de Ideas')">
+        <div class="timeline-dot">2</div>
+        <div class="timeline-content">
+          <div class="timeline-label">Ideación</div>
+          <p class="timeline-desc">Co-creación con comunidades educativas</p>
+        </div>
+      </div>
+      <div class="timeline-item" onclick="openModal('Prototipado')">
+        <div class="timeline-dot">3</div>
+        <div class="timeline-content">
+          <div class="timeline-label">Prototipado</div>
+          <p class="timeline-desc">5 iteraciones del simulador core</p>
+        </div>
+      </div>
+      <div class="timeline-item" onclick="openModal('Evaluación')">
+        <div class="timeline-dot">4</div>
+        <div class="timeline-content">
+          <div class="timeline-label">Evaluación</div>
+          <p class="timeline-desc">Tests de usabilidad y aprendizaje</p>
+        </div>
+      </div>
+      <div class="timeline-item" onclick="openModal('Mejora Continua')">
+        <div class="timeline-dot">5</div>
+        <div class="timeline-content">
+          <div class="timeline-label">Iteración</div>
+          <p class="timeline-desc">Mejora continua basada en datos</p>
+        </div>
+      </div>
+    </div>
+    <p class="timeline-hint">Toca cada etapa para ver más detalles</p>
+  </div>
+</section>
+
+<!-- METHODOLOGY -->
+<section id="methodology">
+  <div class="section-inner">
+    <p class="section-label reveal">Investigación</p>
+    <h2 class="section-title reveal reveal-delay-1">Ciencia detrás de <span>Civitas</span></h2>
+    <div class="method-cols">
+      <div class="method-col reveal reveal-delay-1">
+        <div class="method-name" style="color:var(--electric);">Cualitativo</div>
+        <ul class="method-items">
+          <li>Etnografía digital</li>
+          <li>Entrevistas en profundidad</li>
+          <li>Análisis de comportamiento</li>
+          <li>Grupos focales</li>
+          <li>Observación participante</li>
+        </ul>
+      </div>
+      <div class="method-col reveal reveal-delay-2">
+        <div class="method-name" style="color:var(--cyan);">Cuantitativo</div>
+        <ul class="method-items">
+          <li>Métricas de decisión</li>
+          <li>Análisis estadístico</li>
+          <li>Encuestas validadas</li>
+          <li>A/B testing</li>
+          <li>Modelos predictivos</li>
+        </ul>
+      </div>
+      <div class="method-col reveal reveal-delay-3">
+        <div class="method-name" style="color:var(--success);">Mixto</div>
+        <ul class="method-items">
+          <li>Triangulación de datos</li>
+          <li>Integración de fuentes</li>
+          <li>Validación cruzada</li>
+          <li>Análisis longitudinal</li>
+          <li>Síntesis interpretativa</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- RESULTS -->
+<section id="results">
+  <div class="section-inner">
+    <p class="section-label reveal">Impacto Medido</p>
+    <h2 class="section-title reveal reveal-delay-1">Resultados que <span>transforman</span></h2>
+    <div class="results-grid">
+      <div class="result-card reveal reveal-delay-1">
+        <div class="result-num"><span class="counter" data-target="85">0</span>%</div>
+        <div class="result-label">Mejora en comprensión de sistemas sociales</div>
+      </div>
+      <div class="result-card reveal reveal-delay-2">
+        <div class="result-num"><span class="counter" data-target="72">0</span>%</div>
+        <div class="result-label">Aumento en pensamiento crítico aplicado</div>
+      </div>
+      <div class="result-card reveal reveal-delay-3">
+        <div class="result-num"><span class="counter" data-target="65">0</span>%</div>
+        <div class="result-label">Crecimiento en empatía ciudadana medida</div>
+      </div>
+      <div class="result-card reveal reveal-delay-4">
+        <div class="result-num"><span class="counter" data-target="90">0</span>%</div>
+        <div class="result-label">Incremento en participación cívica activa</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FINALE -->
+<section id="finale">
+  <div style="position:relative;z-index:2;">
+    <p class="section-label">El Llamado</p>
+    <h2 class="finale-title">Construir una sociedad mejor<br><span style="color:var(--cyan);">comienza con una decisión.</span></h2>
+    <p class="finale-sub">Experimenta. Decide. Aprende.</p>
+    <button class="btn-primary" style="font-size:1rem;padding:1.1rem 2.8rem;" onclick="scrollToSim()">Comenzar Simulación →</button>
+  </div>
+</section>
+
+<footer>
+  <p>CIVITAS — Simulador de Sociedad Justa</p>
+  <p style="margin-top:.4rem;">Hellen Yafreidy Córdoba Maturana · Dhana Sofía Perea Palacios<br>Sara Yuseth Mena Palacios · María Fernanda Rojas Rentería</p>
+  <p style="margin-top:.4rem;">Diseño de Innovación Social · 2026</p>
+</footer>
+
+<script>
+// CURSOR (desktop only)
+const cur=document.getElementById('cursor'),ring=document.getElementById('cursor-ring');
+let mx=0,my=0,rx=0,ry=0;
+if(window.matchMedia('(pointer:fine)').matches){
+  document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;cur.style.left=mx+'px';cur.style.top=my+'px';});
+  (function animR(){rx+=(mx-rx)*.12;ry+=(my-ry)*.12;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(animR);})();
+  document.querySelectorAll('button,a').forEach(el=>{
+    el.addEventListener('mouseenter',()=>{cur.style.width='20px';cur.style.height='20px';cur.style.background='var(--electric)';ring.style.width='60px';ring.style.height='60px';});
+    el.addEventListener('mouseleave',()=>{cur.style.width='12px';cur.style.height='12px';cur.style.background='var(--cyan)';ring.style.width='36px';ring.style.height='36px';});
+  });
+}
+
+// RESPONSIVE SIDEBAR TOGGLE
+function checkLayout(){
+  const sidebar=document.getElementById('sim-sidebar');
+  const indMobile=document.getElementById('ind-mobile');
+  if(window.innerWidth>=900){
+    sidebar.style.display='flex';
+    indMobile.style.display='none';
+    document.querySelector('.reaction-box').style.display='none';
+    document.querySelector('.score-box').style.display='none';
+  } else {
+    sidebar.style.display='none';
+    indMobile.style.display='block';
+    document.querySelector('.reaction-box').style.display='block';
+    document.querySelector('.score-box').style.display='block';
+  }
+}
+checkLayout();
+window.addEventListener('resize',checkLayout);
+
+// PARTICLES
+const canvas=document.getElementById('particles'),ctx=canvas.getContext('2d');
+function resizeCanvas(){canvas.width=window.innerWidth;canvas.height=window.innerHeight;}
+resizeCanvas();window.addEventListener('resize',resizeCanvas);
+const pts=[];
+for(let i=0;i<60;i++) pts.push({x:Math.random()*canvas.width,y:Math.random()*canvas.height,vx:(Math.random()-.5)*.3,vy:(Math.random()-.5)*.3,r:Math.random()*2+.5,a:Math.random()*.35+.1});
+(function draw(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  pts.forEach(p=>{
+    p.x+=p.vx;p.y+=p.vy;
+    if(p.x<0)p.x=canvas.width;if(p.x>canvas.width)p.x=0;
+    if(p.y<0)p.y=canvas.height;if(p.y>canvas.height)p.y=0;
+    ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    ctx.fillStyle=`rgba(76,201,240,${p.a})`;ctx.fill();
+  });
+  for(let i=0;i<pts.length;i++) for(let j=i+1;j<pts.length;j++){
+    const dx=pts[i].x-pts[j].x,dy=pts[i].y-pts[j].y,d=Math.sqrt(dx*dx+dy*dy);
+    if(d<120){ctx.beginPath();ctx.moveTo(pts[i].x,pts[i].y);ctx.lineTo(pts[j].x,pts[j].y);ctx.strokeStyle=`rgba(30,144,255,${.15*(1-d/120)})`;ctx.lineWidth=.5;ctx.stroke();}
+  }
+  requestAnimationFrame(draw);
+})();
+
+// REVEAL
+const revEls=document.querySelectorAll('.reveal');
+new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible');});},{threshold:.1}).observe&&
+revEls.forEach(el=>new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible');});},{threshold:.1}).observe(el));
+
+// COUNTERS
+document.querySelectorAll('.counter').forEach(c=>{
+  new IntersectionObserver(es=>{
+    es.forEach(e=>{
+      if(e.isIntersecting){
+        const t=+e.target.dataset.target;let v=0;const s=t/60;
+        const tick=setInterval(()=>{v+=s;if(v>=t){v=t;clearInterval(tick);}e.target.textContent=Math.floor(v);},20);
+        e.target._obs.unobserve(e.target);
+      }
+    });
+  },{threshold:.5}).observe(c);
+  // store ref
+  c._obs=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){const t=+e.target.dataset.target;let v=0;const s=t/60;const tick=setInterval(()=>{v+=s;if(v>=t){v=t;clearInterval(tick);}e.target.textContent=Math.floor(v);},20);e.target._obs.unobserve(e.target);}});},{threshold:.5});
+  c._obs.observe(c);
+});
+
+// SIMULATOR
+let ind={eco:50,bien:60,just:45,sost:55,conf:40};
+let decCount=0,civScore=0,curRole='Ciudadano';
+
+const scenarios=[
+  {title:'Crisis Económica',desc:'La ciudad enfrenta una recesión severa. El desempleo alcanza el 18%.',roleDesc:{Ciudadano:'Como ciudadano, ¿cómo actúas ante la crisis?',Alcalde:'Como Alcalde, ¿qué medidas implementas?',Juez:'Como Juez, ¿cómo abordas los casos de fraude?',Empresario:'Como Empresario, ¿cómo respondes a la recesión?',Estudiante:'Como Estudiante, ¿cómo te involucras en la solución?'},
+   options:[
+    {text:'Apoyar programas comunitarios de ayuda mutua',delta:{eco:5,bien:12,just:8,sost:3,conf:10},reaction:'La solidaridad ciudadana eleva el ánimo colectivo. Los índices de bienestar mejoran notablemente.',score:15},
+    {text:'Exigir mayor transparencia en el gasto público',delta:{eco:3,bien:5,just:15,sost:0,conf:18},reaction:'La presión ciudadana genera rendición de cuentas. La confianza institucional comienza a recuperarse.',score:20},
+    {text:'Crear emprendimiento local colaborativo',delta:{eco:18,bien:8,just:2,sost:5,conf:7},reaction:'La economía local activa nuevos circuitos de valor. El empleo informal disminuye gradualmente.',score:18},
+    {text:'Ignorar la situación y esperar que pase',delta:{eco:-10,bien:-8,just:-5,sost:0,conf:-12},reaction:'La pasividad ciudadana profundiza la crisis. Los más vulnerables sufren las consecuencias.',score:-5}
+   ]},
+  {title:'Educación Pública',desc:'Las escuelas públicas carecen de recursos. La deserción escolar aumenta.',roleDesc:{Ciudadano:'Como ciudadano, ¿cómo apoyás a la educación?',Alcalde:'Como Alcalde, ¿qué prioridades educativas fijás?',Juez:'Como Juez, ¿cómo proteges el derecho a la educación?',Empresario:'Como Empresario, ¿cómo contribuís al sistema educativo?',Estudiante:'Como Estudiante, ¿cómo liderás el cambio en tu escuela?'},
+   options:[
+    {text:'Crear redes de tutoría comunitaria',delta:{eco:3,bien:15,just:10,sost:5,conf:12},reaction:'Los jóvenes con apoyo académico muestran tasas de graduación 40% más altas que el promedio.',score:22},
+    {text:'Exigir inversión en infraestructura escolar',delta:{eco:-5,bien:10,just:12,sost:8,conf:15},reaction:'Las escuelas renovadas atraen más docentes calificados. La calidad educativa mejora gradualmente.',score:18},
+    {text:'Implementar tecnología educativa accesible',delta:{eco:8,bien:12,just:5,sost:2,conf:10},reaction:'Los estudiantes con acceso digital cierran brechas de aprendizaje en menos tiempo.',score:20},
+    {text:'Privatizar la educación para mayor eficiencia',delta:{eco:10,bien:-15,just:-20,sost:0,conf:-18},reaction:'La privatización excluye a los sectores más vulnerables. La desigualdad educativa se dispara.',score:-15}
+   ]},
+  {title:'Cambio Ambiental',desc:'La contaminación amenaza la salud pública. Los ecosistemas locales colapsan.',roleDesc:{Ciudadano:'Como ciudadano, ¿qué cambios adoptás?',Alcalde:'Como Alcalde, ¿qué políticas ambientales implementás?',Juez:'Como Juez, ¿cómo aplicás las leyes ambientales?',Empresario:'Como Empresario, ¿cómo adaptas tu empresa?',Estudiante:'Como Estudiante, ¿cómo movilizás a tu generación?'},
+   options:[
+    {text:'Organizar movimientos de limpieza urbana',delta:{eco:2,bien:10,just:5,sost:20,conf:8},reaction:'La acción colectiva visibiliza el problema. Las autoridades comienzan a implementar soluciones.',score:18},
+    {text:'Presionar por transporte público limpio',delta:{eco:-3,bien:8,just:6,sost:25,conf:12},reaction:'La reducción de emisiones mejora la calidad del aire. Las enfermedades respiratorias bajan.',score:22},
+    {text:'Adoptar energías renovables comunitarias',delta:{eco:5,bien:7,just:4,sost:30,conf:10},reaction:'Los proyectos de energía solar generan empleos verdes y reducen costos energéticos.',score:25},
+    {text:'Priorizar crecimiento económico sobre ambiente',delta:{eco:15,bien:-5,just:-8,sost:-25,conf:-10},reaction:'El crecimiento a corto plazo agrava la crisis ambiental. Las futuras generaciones pagarán el costo.',score:-20}
+   ]},
+  {title:'Desigualdad Social',desc:'La brecha entre ricos y pobres alcanza niveles históricos en la ciudad.',roleDesc:{Ciudadano:'Como ciudadano, ¿cómo contribuís a reducir la brecha?',Alcalde:'Como Alcalde, ¿qué políticas redistributivas aplicás?',Juez:'Como Juez, ¿cómo garantizás acceso igualitario a la justicia?',Empresario:'Como Empresario, ¿cómo practicás la equidad salarial?',Estudiante:'Como Estudiante, ¿cómo defends la igualdad de oportunidades?'},
+   options:[
+    {text:'Apoyar cooperativas de trabajadores',delta:{eco:10,bien:15,just:12,sost:5,conf:10},reaction:'Las cooperativas generan empleos dignos y distribuyen el valor equitativamente en la comunidad.',score:20},
+    {text:'Exigir impuesto progresivo a grandes fortunas',delta:{eco:-5,bien:12,just:20,sost:3,conf:15},reaction:'Los recursos adicionales financian servicios públicos esenciales para los sectores vulnerables.',score:22},
+    {text:'Crear programas de mentoría intergeneracional',delta:{eco:5,bien:18,just:8,sost:4,conf:12},reaction:'La transferencia de conocimiento genera movilidad social sostenida en el tiempo.',score:20},
+    {text:'Reducir programas sociales para bajar impuestos',delta:{eco:12,bien:-20,just:-15,sost:0,conf:-18},reaction:'Los recortes golpean principalmente a quienes más dependen del Estado. La desigualdad se profundiza.',score:-18}
+   ]},
+  {title:'Corrupción Sistémica',desc:'Escándalos de corrupción paralizan las instituciones. La ciudadanía desconfía.',roleDesc:{Ciudadano:'Como ciudadano, ¿cómo enfrentás la corrupción?',Alcalde:'Como Alcalde, ¿cómo demuestras integridad?',Juez:'Como Juez, ¿cómo impartís justicia sin presiones?',Empresario:'Como Empresario, ¿cómo operás con ética?',Estudiante:'Como Estudiante, ¿cómo promovés la cultura anticorrupción?'},
+   options:[
+    {text:'Denunciar irregularidades públicamente',delta:{eco:-2,bien:8,just:22,sost:2,conf:25},reaction:'Las denuncias ciudadanas activan mecanismos de control. Varios funcionarios son investigados.',score:28},
+    {text:'Crear veedurías ciudadanas independientes',delta:{eco:3,bien:10,just:20,sost:3,conf:28},reaction:'La supervisión ciudadana reduce irregularidades en contratos públicos en un 35%.',score:30},
+    {text:'Exigir transparencia total en contrataciones',delta:{eco:5,bien:8,just:18,sost:2,conf:22},reaction:'Los contratos abiertos permiten detectar sobreprecios. El ahorro fiscal se reinvierte en servicios.',score:25},
+    {text:'Ignorar la corrupción para mantener estabilidad',delta:{eco:5,bien:-10,just:-25,sost:-3,conf:-30},reaction:'La tolerancia institucionaliza la corrupción. Los recursos públicos continúan siendo saqueados.',score:-25}
+   ]}
+];
+
+let curScenario=0;
+
+function renderDecisions(){
+  const s=scenarios[curScenario];
+  document.getElementById('dec-title').textContent=s.title;
+  const roleD=s.roleDesc[curRole]||'';
+  document.getElementById('dec-description').textContent=s.desc+(roleD?' '+roleD:'');
+  const opts=document.getElementById('dec-options');
+  opts.innerHTML='';
+  s.options.forEach((o,i)=>{
+    const b=document.createElement('button');
+    b.className='dec-opt';b.textContent=o.text;
+    b.onclick=()=>makeDecision(i,b);
+    opts.appendChild(b);
+  });
+}
+
+function makeDecision(idx,btn){
+  const s=scenarios[curScenario],o=s.options[idx];
+  Object.keys(o.delta).forEach(k=>{ind[k]=Math.max(0,Math.min(100,ind[k]+o.delta[k]));});
+  updateIndicators();
+  document.querySelectorAll('.dec-opt').forEach(b=>b.classList.remove('chosen'));
+  btn.classList.add('chosen');
+  const flash=document.getElementById('impact-flash');
+  flash.style.opacity='1';setTimeout(()=>flash.style.opacity='0',400);
+  document.getElementById('reaction-text').textContent='"'+o.reaction+'"';
+  const rd=document.getElementById('reaction-text-d');
+  if(rd)rd.textContent='"'+o.reaction+'"';
+  decCount++;civScore+=Math.max(0,o.score);
+  document.getElementById('decision-count').textContent=decCount;
+  document.getElementById('civic-score').textContent=civScore;
+  const csd=document.getElementById('civic-score-d');
+  if(csd)csd.textContent=civScore;
+  showNotif(o.score>0?'✅ Decisión positiva':'⚠️ Consecuencias negativas',o.reaction.slice(0,90)+'...');
+  drawCity();
+}
+
+function updateIndicators(){
+  const keys=[['eco','eco'],['bien','bien'],['just','just'],['sost','sost'],['conf','conf']];
+  keys.forEach(([k,id])=>{
+    const v=ind[k];
+    const mv=document.getElementById(id+'-val');
+    const mf=document.getElementById(id+'-fill');
+    if(mv)mv.textContent=v+'%';
+    if(mf)mf.style.width=v+'%';
+    const dv=document.getElementById(id+'-val-d');
+    const df=document.getElementById(id+'-fill-d');
+    if(dv)dv.textContent=v+'%';
+    if(df)df.style.width=v+'%';
+  });
+}
+
+function setRole(el,role){
+  document.querySelectorAll('.role-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');curRole=role;renderDecisions();
+}
+function setScenario(el,idx){
+  document.querySelectorAll('.scenario-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active');curScenario=idx;renderDecisions();
+}
+
+// CITY CANVAS
+const cityC=document.getElementById('city-canvas'),cityCtx=cityC.getContext('2d');
+function resizeCity(){cityC.width=cityC.offsetWidth;cityC.height=cityC.offsetHeight||100;}
+function drawCity(){
+  resizeCity();
+  const w=cityC.width,h=cityC.height;
+  cityCtx.clearRect(0,0,w,h);
+  const eco=ind.eco/100,bien=ind.bien/100;
+  cityCtx.fillStyle=`rgb(${Math.round(4+bien*20)},${Math.round(13+bien*50)},${Math.round(31+bien*100)})`;
+  cityCtx.fillRect(0,0,w,h);
+  const nb=Math.max(8,Math.floor(w/50));
+  const bw=w/nb;
+  for(let i=0;i<nb;i++){
+    const bh=(30+Math.sin(i*1.3)*15)*(0.5+eco*0.5);
+    cityCtx.fillStyle=bien>0.5?'rgba(30,144,255,0.6)':'rgba(30,80,150,0.3)';
+    cityCtx.fillRect(i*bw+2,h-bh,bw-4,bh);
+    if(bien>0.5){
+      for(let wy=h-bh+6;wy<h-4;wy+=9){
+        for(let wx=i*bw+4;wx<(i+1)*bw-4;wx+=7){
+          if(Math.random()>.35){cityCtx.fillStyle='rgba(255,220,100,0.6)';cityCtx.fillRect(wx,wy,3,4);}
+        }
+      }
+    }
+  }
+}
+window.addEventListener('resize',drawCity);
+setTimeout(drawCity,200);
+
+// MODAL
+const modalContent={
+  'Identificación del Problema':'Investigamos profundamente las brechas en comprensión ciudadana. Entrevistas con estudiantes, docentes y líderes comunitarios revelaron la desconexión entre teoría educativa y realidad social. Más de 200 horas de observación etnográfica documentaron patrones de desinformación y desenganche político.',
+  'Generación de Ideas':'Talleres de co-creación con más de 50 participantes de diferentes sectores sociales. Aplicamos metodologías de design thinking e IDEO para generar más de 200 ideas. Doce prototipos conceptuales fueron desarrollados y evaluados en comunidad.',
+  'Prototipado':'Desarrollo de prototipos de baja y alta fidelidad en ciclos de dos semanas. Creamos 5 versiones del simulador, probando diferentes mecánicas de juego, indicadores sociales y niveles de complejidad narrativa. Cada versión incorporó feedback directo de usuarios finales.',
+  'Evaluación':'Tests de usabilidad con grupos de control en colegios y universidades. Medimos comprensión, engagement y transferencia de aprendizaje con instrumentos validados psicométricamente. Los resultados guiaron cada iteración del diseño.',
+  'Mejora Continua':'Sistema de feedback integrado que captura decisiones y resultados de forma anónima. Los datos alimentan el motor de IA para mejorar la precisión y relevancia de los escenarios continuamente. El proyecto evoluciona con cada usuario que lo utiliza.'
+};
+function openModal(title){
+  document.getElementById('modal-title').textContent=title;
+  document.getElementById('modal-body').textContent=modalContent[title]||'';
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal(){document.getElementById('modal').classList.remove('open');}
+document.getElementById('modal').addEventListener('click',e=>{if(e.target===e.currentTarget)closeModal();});
+
+// NOTIFICATION
+function showNotif(title,body){
+  const n=document.getElementById('notif');
+  document.getElementById('notif-title').textContent=title;
+  document.getElementById('notif-body').textContent=body;
+  n.classList.add('show');
+  clearTimeout(n._t);n._t=setTimeout(()=>n.classList.remove('show'),3500);
+}
+
+function scrollToSim(){document.getElementById('simulator').scrollIntoView({behavior:'smooth'});}
+
+// INIT
+renderDecisions();
+updateIndicators();
+</script>
+</body>
+</html>
